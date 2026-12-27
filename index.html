@@ -1,8 +1,27 @@
 <!DOCTYPE html>
-<html>
-<head><meta name="viewport" content="width=device-width,initial-scale=1"><title>Deriv Bot</title></head>
-<body style="font-family:sans-serif;text-align:center;padding:40px">
-<h1>My Deriv Bot</h1>
-<p>Site is working ✅</p>
-</body>
-</html>
+<html><head><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>My Deriv Bot</title>
+<style>body{font-family:sans-serif;background:#111;color:#fff;padding:16px}input,select,button{width:100%;padding:14px;margin:6px 0;font-size:16px;border-radius:10px;border:0;box-sizing:border-box}button{background:#00c853;color:#fff;font-weight:bold}.fall{background:#d50000}#log{background:#222;padding:10px;height:180px;overflow:auto;font-size:13px;white-space:pre-wrap}</style></head>
+<body><h2>🤖 My Deriv Bot</h2>
+<input id="token" type="password" placeholder="Paste Deriv API token">
+<button onclick="connect()">Connect</button>
+<p id="acc">Not connected</p>
+<select id="sym"><option value="R_100">Volatility 100</option><option value="R_75">Volatility 75</option><option value="R_50">Volatility 50</option><option value="R_25">Volatility 25</option><option value="R_10">Volatility 10</option></select>
+<input id="stake" type="number" value="1" step="0.35" min="0.35">
+<input id="dur" type="number" value="5" min="1">
+<button onclick="trade('CALL')">▲ RISE</button>
+<button class="fall" onclick="trade('PUT')">▼ FALL</button>
+<div id="log"></div>
+<script>
+let ws,req=1,pending={};
+function log(m){document.getElementById('log').textContent+=m+"\n"}
+function send(o){o.req_id=req++;ws.send(JSON.stringify(o));return o.req_id}
+function connect(){ws=new WebSocket('wss://ws.derivws.com/websockets/v3?app_id=1089');
+ws.onopen=()=>send({authorize:document.getElementById('token').value.trim()});
+ws.onmessage=e=>{let d=JSON.parse(e.data);log(JSON.stringify(d).slice(0,300));
+if(d.msg_type=='authorize'){document.getElementById('acc').textContent=d.authorize.loginid+' | '+d.authorize.balance+' '+d.authorize.currency;send({balance:1,subscribe:1})}
+if(d.msg_type=='balance'){document.getElementById('acc').textContent='Balance: '+d.balance.balance+' '+d.balance.currency}
+if(d.msg_type=='proposal'&&pending[d.req_id]){send({buy:d.proposal.id,price:d.proposal.ask_price})}
+if(d.error)alert(d.error.message)}}
+function trade(type){let id=send({proposal:1,amount:+stake.value,basis:'stake',contract_type:type,currency:'USD',duration:+dur.value,duration_unit:'t',symbol:sym.value});pending[id]=1;log('Buying '+type)}
+</script></body></html> 
